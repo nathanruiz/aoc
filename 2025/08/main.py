@@ -12,6 +12,9 @@ class JunctionBox:
     def __hash__(self):
         return hash((self.x, self.y, self.z))
 
+    def __repr__(self):
+        return repr((self.x, self.y, self.z))
+
     def distance(self, other: "JunctionBox") -> float:
         return math.sqrt(
             (self.x - other.x) ** 2 +
@@ -35,6 +38,9 @@ class JunctionBox:
             open_set -= closed_set
 
         return closed_set
+
+    def reset(self) -> None:
+        self.connections = set()
 
 
 def main():
@@ -71,6 +77,21 @@ def main():
     })[-3:])
 
     print(f"[Part one] Score {score}")
+
+    # Reset the connections for all boxes
+    for box in boxes:
+        box.reset()
+
+    # Link the closest boxes together until they are all part of one circuit
+    for _, box1, box2 in distances:
+        box1.connect(box2)
+
+        if len(box1.circuit()) == len(boxes):
+            break
+
+    score = box1.x * box2.x
+
+    print(f"[Part two] Score {score}")
 
 if __name__ == "__main__":
     main()
