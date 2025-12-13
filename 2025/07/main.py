@@ -42,6 +42,7 @@ class Location:
         return Location(self.x + 1, self.y)
 
 class Manifold:
+    start: Location
     splitters: set[Location]
     visited_splitters: set[Location]
     closed_beams: set[Location]
@@ -61,7 +62,8 @@ class Manifold:
                     case Cell.SPLITTER:
                         self.splitters.add(Location(x, y))
                     case Cell.START:
-                        self.open_beams.add(Location(x, y))
+                        self.start = Location(x, y)
+                        self.open_beams.add(self.start)
 
         self.bounds = Bounds(
             height=len(lines),
@@ -85,6 +87,34 @@ class Manifold:
 
             self.open_beams.add(below)
 
+    def count_paths(self) -> int:
+        """
+        In order to avoid simulating every path, we instead go from bottom to
+        top, counting the number of times each column has been visted (the
+        weight), starting at one. As we go up, hitting a splitter indicates the
+        weight of the splitter's column should be updated to the sum of it's
+        sides.
+
+        Once this process it continued to the top line, we can look at the
+        weight of the starting point to determine the total number of paths
+        from that point.
+        """
+        # Create a map for the different column weights, starting them at 1.
+        weights = {
+            x: 1
+            for x in range(self.bounds.width)
+        }
+
+        # Go up through the lines, increasing the column weights as we go.
+        for y in reversed(range(self.bounds.height)):
+            for splitter in self.visited_splitters:
+                if splitter.y == y:
+                    x = splitter.x
+                    weights[x] = weights[x - 1] + weights[x + 1]
+
+        # Get the final weight from the starting column.
+        return weights[self.start.x]
+
     def __repr__(self) -> str:
         result = []
         for _ in range(self.bounds.height):
@@ -104,12 +134,14 @@ class Manifold:
 
         return "\n".join(["".join(line) for line in result])
 
+
 def main():
     lines = [line.strip() for line in sys.stdin.readlines()]
     manifold = Manifold(lines)
     manifold.simulate()
 
     print(f"[Part one] Number of splitters used {len(manifold.visited_splitters)}")
+    print(f"[Part two] Number of possible paths {manifold.count_paths()}")
 
 if __name__ == "__main__":
     main()
