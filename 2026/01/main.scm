@@ -17,11 +17,11 @@
 
 ; Attempt to insert an initial value, or apply the update operation over the
 ; value if one already exists.
-(define (alist-upsert alist key initial update)
-  (define match (assoc key alist))
+(define (hash-upsert! table key initial update)
+  (define match (hash-ref table key))
   (if match
-    (acons key (update (cdr match)) (alist-remove alist key))
-    (acons key initial alist)))
+    (hash-set! table key (update match))
+    (hash-set! table key initial)))
 
 ; reducer :: agg next -> agg
 (define (reduce reducer items initial)
@@ -32,12 +32,14 @@
   (iter reducer initial items))
 
 (define* (group-by items #:optional key-of)
-  (define (reducer agg next)
-    (alist-upsert agg
-                  (if key-of (key-of next) next)
-                  (list next)
-                  (lambda (value) (cons next value))))
-  (reduce reducer items '()))
+  (define result (make-hash-table))
+  (for-each (lambda (item)
+              (hash-upsert! result
+                            (if key-of (key-of item) item)
+                            (list item)
+                            (lambda (value) (cons item value))))
+            items)
+  (hash-map->list cons result))
 
 (define (alist-map proc alist)
   (map (lambda (entry) (proc (car entry) (cdr entry))) alist))
